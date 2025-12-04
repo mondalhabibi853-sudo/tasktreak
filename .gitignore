@@ -1,0 +1,12 @@
+# Virtual Environment
+.virtualenvs/
+venv/
+*.pyc
+
+# Sensitive Files
+.env
+.flaskenv
+
+# Database
+*.db
+instance/

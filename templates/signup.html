@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Starlight Registration</title>
+    <style>
+        /* --- CSS RESET & BASICS (Matching Original) --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #020617, #0f172a); /* Deep space blue/black */
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        /* The Background Canvas */
+        #star-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* The Signup Card (Adjusted height/width for more fields) */
+        .login-card {
+            position: relative;
+            z-index: 10;
+            width: 400px;
+            padding: 40px;
+            /* Glass effect */
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px; /* Reduced gap slightly to fit everything */
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            position: relative; /* For eye icon positioning */
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: white;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            outline: none;
+            width: 100%;
+        }
+
+        .input-group input:focus {
+            border-color: #38bdf8; /* Sky blue glow */
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        /* Styling for the Eye Icon */
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 38px; /* Adjusted based on label height */
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            fill: #64748b;
+            transition: fill 0.3s;
+        }
+
+        .toggle-password:hover {
+            fill: #38bdf8;
+        }
+
+        /* Location styling */
+        #locationInput {
+            cursor: default;
+            color: #38bdf8; /* Highlight detected location */
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 14px;
+            background: white;
+            color: #0f172a;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+        }
+
+        .links {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .links a {
+            color: #38bdf8;
+            text-decoration: none;
+            margin-left: 5px;
+        }
+        
+        .links a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Original Star Background -->
+    <canvas id="star-canvas"></canvas>
+
+    <div class="login-card">
+        <div class="header">
+            <h1>welcome</h1>
+            <p>Begin your journey through the stars</p>
+        </div>
+        <div id="error-banner" style="display: none; background: #ef4444; color: white; padding: 10px; border-radius: 6px; text-align: center; font-size: 0.9rem; margin-top: -10px; margin-bottom: 10px; opacity: 0.9;">
+    </div>
+        
+        <form action="/signup" method="POST">
+    <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" name="username" placeholder="John Nebula" required>
+    </div>
+
+    <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" name="email" placeholder="user@galaxy.com" required> 
+    </div>
+    
+    <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="pass1" name="password" placeholder="••••••••" required>
+        </div>
+
+    <div class="input-group">
+        <label>Confirm Password</label>
+        <input type="password" id="pass2" name="confirm_password" placeholder="••••••••" required>
+        </div>
+
+    <div class="input-group">
+        <label id="locationLabel">Location</label>
+        <input type="text" id="locationInput" name="location" placeholder="Detecting..." readonly>
+    </div>
+
+    <button type="submit">Create Account</button>
+</form>
+
+        <div class="links">
+            <span>Already on board?</span> <a href="/login">Log In</a>
+        </div>
+    </div>
+
+    <script>
+        /* --- ERROR DISPLAY HANDLER --- */
+document.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const errorCode = params.get('error');
+    const banner = document.getElementById('error-banner');
+    let message = '';
+
+    if (errorCode) {
+        if (window.location.pathname.includes('/signup')) {
+            // Error messages for SIGNUP
+            if (errorCode === '1') {
+                message = 'Error: Passwords do not match.';
+            } else if (errorCode === '2') {
+                message = 'The email is already registered. Please log in.';
+            }
+        } else if (window.location.pathname.includes('/login')) {
+            // Error message for LOGIN
+            if (errorCode === '3') {
+                message = 'Invalid Credentials. Please check your email and password.';
+            }
+        }
+        
+        if (message) {
+            banner.textContent = message;
+            banner.style.display = 'block';
+            // Clean the URL history state to remove the ugly ?error=X parameter
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    }
+});
+/* --- END ERROR DISPLAY HANDLER --- */
+        // --- 1. ORIGINAL STAR ANIMATION LOGIC ---
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let stars = [];
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+        const STAR_COUNT = 150;
+        const MOVEMENT_SPEED = 0.2;
+
+        class Star {
+            constructor() {
+                this.reset();
+                this.z = Math.random() * 2 + 1; 
+            }
+
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2;
+                this.baseAlpha = Math.random() * 0.5 + 0.1; 
+                this.twinkleSpeed = Math.random() * 0.05 + 0.01;
+                this.twinklePhase = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.y -= MOVEMENT_SPEED * (1/this.z); 
+                if (this.y < 0) {
+                    this.y = height;
+                    this.x = Math.random() * width;
+                }
+
+                this.twinklePhase += this.twinkleSpeed;
+                const currentAlpha = this.baseAlpha + Math.sin(this.twinklePhase) * 0.1; 
+                
+                const dx = mouse.x - this.x;
+                const dy = mouse.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                const shiftX = (mouse.x - width / 2) * 0.02 / this.z;
+                const shiftY = (mouse.y - height / 2) * 0.02 / this.z;
+
+                let glowSize = this.size;
+                let glowAlpha = currentAlpha;
+                
+                if (dist < 150) {
+                    const highlight = 1 - (dist / 150); 
+                    glowSize = this.size + (highlight * 2); 
+                    glowAlpha = Math.min(1, currentAlpha + highlight); 
+                }
+
+                this.draw(this.x + shiftX, this.y + shiftY, glowSize, glowAlpha);
+            }
+
+            draw(x, y, size, alpha) {
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.shadowBlur = size * 2; 
+                ctx.shadowColor = "white";
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function init() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            stars = [];
+            for (let i = 0; i < STAR_COUNT; i++) {
+                stars.push(new Star());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            stars.forEach(star => star.update());
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', init);
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        init();
+        animate();
+
+
+        // --- 2. LOCATION DETECTION LOGIC ---
+        document.addEventListener("DOMContentLoaded", () => {
+            const locationInput = document.getElementById('locationInput');
+            const locationLabel = document.getElementById('locationLabel');
+
+            if (navigator.geolocation) {
+                locationLabel.innerText = "Detecting Location...";
+                
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+
+                        // Using OpenStreetMap Nominatim API
+                        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            const address = data.address;
+                            let locationString = "";
+                            
+                            if (address.city || address.town || address.village) {
+                                locationString += address.city || address.town || address.village;
+                            }
+                            if (address.state) {
+                                locationString += (locationString ? ", " : "") + address.state;
+                            }
+                            if (address.country) {
+                                locationString += (locationString ? ", " : "") + address.country;
+                            }
+                            if (!locationString) {
+                                locationString = "Unknown Location";
+                            }
+
+                            locationInput.value = locationString;
+                            locationLabel.innerText = "Location (Auto-Detected)"; 
+                        })
+                        .catch(error => {
+                            console.error("Error fetching address:", error);
+                            locationLabel.innerText = "Location (Manual)";
+                            locationInput.readOnly = false;
+                            locationInput.placeholder = "Enter manually";
+                        });
+                    },
+                    (error) => {
+                        console.error("Geolocation error:", error);
+                        locationLabel.innerText = "Location";
+                        locationInput.value = "";
+                        locationInput.readOnly = false;
+                        locationInput.placeholder = "Enter manually";
+                    }
+                );
+            } else {
+                locationLabel.innerText = "Location";
+                locationInput.readOnly = false;
+                locationInput.placeholder = "Enter manually";
+            }
+
+            // --- 3. PASSWORD TOGGLE LOGIC ---
+            const toggles = document.querySelectorAll('.toggle-password');
+            
+            toggles.forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const targetId = toggle.getAttribute('data-target');
+                    const input = document.getElementById(targetId);
+                    
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        toggle.style.fill = "#fff"; // Brighter when visible
+                    } else {
+                        input.type = 'password';
+                        toggle.style.fill = "#64748b"; // Dimmed when hidden
+                    }
+                });
+            });
+        });
+    </script>
+</body>

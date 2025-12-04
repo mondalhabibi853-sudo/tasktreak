@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Command</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #0f172a; color: white; padding: 20px; }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #38bdf8; margin-bottom: 20px; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        h2 { font-size: 1.2rem; margin-top: 40px; margin-bottom: 15px; color: #94a3b8; }
+        
+        .back-link { color: #64748b; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+        
+        /* Tables */
+        .table-container { overflow-x: auto; background: #1e293b; border-radius: 10px; border: 1px solid #334155; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th, td { padding: 12px 20px; text-align: left; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+        th { background: #020617; color: #94a3b8; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: rgba(255,255,255,0.02); }
+        
+        .btn { padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 0.8rem; font-weight: bold; margin-right: 5px; }
+        .btn-approve { background: #22c55e; color: #052e16; }
+        .btn-reject { background: #ef4444; color: #450a0a; }
+        
+        .badge { padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; background: #334155; }
+        .is-admin { background: #38bdf8; color: black; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/dashboard" class="back-link">← Back to Dashboard</a>
+        <h1>Admin Control Panel</h1>
+
+        <h2>💰 Pending Deposits (Manual UPI)</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Amount</th>
+                        <th>Transaction Detail</th>
+                        <th>Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in deposits %}
+                    <tr>
+                        <td>{{ txn.author.email }}</td>
+                        <td style="color: #4ade80;">₹{{ txn.amount }}</td>
+                        <td>{{ txn.details }}</td>
+                        <td>{{ txn.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="/admin/action/{{ txn.id }}/approve" class="btn btn-approve">Approve</a>
+                            <a href="/admin/action/{{ txn.id }}/reject" class="btn btn-reject">Reject</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="text-align:center; color:#64748b;">No pending deposits.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h2>🏦 Pending Withdrawals</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Amount</th>
+                        <th>Bank Details</th>
+                        <th>Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in withdrawals %}
+                    <tr>
+                        <td>{{ txn.author.email }}</td>
+                        <td style="color: #f87171;">₹{{ txn.amount }}</td>
+                        <td>{{ txn.details }}</td>
+                        <td>{{ txn.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="/admin/action/{{ txn.id }}/approve" class="btn btn-approve">Mark Sent</a>
+                            <a href="/admin/action/{{ txn.id }}/reject" class="btn btn-reject">Reject (Refund)</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="text-align:center; color:#64748b;">No pending withdrawals.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h2>👥 User Database</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Balance</th>
+                        <th>Location</th> <th>IP Address</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>#{{ user.id }}</td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>₹{{ "%.2f"|format(user.balance) }}</td>
+                        
+                        <td style="font-size: 0.8rem; color: #cbd5e1;">
+                            <i class="ph ph-map-pin"></i> {{ user.location }}
+                        </td>
+                        
+                        <td style="font-family: monospace;">{{ user.ip_address }}</td>
+                        
+                        <td>
+                            {% if user.is_admin %}<span class="badge is-admin">ADMIN</span>{% else %}<span class="badge">USER</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</body>
+</html>

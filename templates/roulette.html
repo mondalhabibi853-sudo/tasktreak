@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casino Royale Roulette</title>
+    <style>
+        :root {
+            --felt-green: #35654d;
+            --felt-dark: #2a523e;
+            --gold: #d4af37;
+            --red: #c92b2b;
+            --black: #1a1a1a;
+            --chip-white: #f0f0f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+        }
+
+        h1 {
+            color: var(--gold);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* --- THE WHEEL --- */
+        .wheel-container {
+            position: relative;
+            width: 380px;
+            height: 380px;
+            border-radius: 50%;
+            border: 10px solid #4a3b2a; /* Wood trim */
+            box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5);
+            background: #222;
+        }
+
+        canvas#wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            transition: transform 5s cubic-bezier(0.1, 0, 0.1, 1); 
+            /* The CSS transition handles the smooth visual rotation for the final settle, 
+               but JS handles the main spin physics */
+        }
+
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; 
+            height: 0; 
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 20px solid var(--gold);
+            z-index: 10;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+        }
+
+        /* --- THE TABLE --- */
+        .table-container {
+            background-color: var(--felt-green);
+            border: 12px solid #4a3b2a;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        /* Decorative table lines */
+        .table-container::before {
+            content: '';
+            position: absolute;
+            top: 5px; left: 5px; right: 5px; bottom: 5px;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label { font-size: 12px; color: #aaa; text-transform: uppercase; }
+        .stat-value { font-size: 24px; font-weight: bold; color: var(--gold); }
+
+        /* Betting Grid */
+        .betting-grid {
+            display: grid;
+            grid-template-columns: 40px repeat(12, 45px); /* 0 + 12 cols */
+            grid-template-rows: repeat(5, 45px); /* 3 rows nums + 2 rows special */
+            gap: 4px;
+        }
+
+        .bet-cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative;
+            transition: background 0.2s, transform 0.1s;
+            color: white;
+            font-size: 14px;
+        }
+
+        .bet-cell:hover {
+            filter: brightness(1.2);
+            z-index: 2;
+            border-color: var(--gold);
+        }
+        
+        .bet-cell:active { transform: scale(0.95); }
+
+        /* Specific Cell Styling */
+        .cell-red { background-color: var(--red); }
+        .cell-black { background-color: var(--black); }
+        .cell-green { background-color: #2b7a3e; grid-row: 1 / span 3; border-radius: 4px 0 0 4px; }
+        
+        .cell-special {
+            background-color: var(--felt-dark);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Chips on board */
+        .chip-marker {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd 20%, #999);
+            border: 2px dashed white;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            color: #333;
+            font-size: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Controls */
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+
+        .btn-spin {
+            background: linear-gradient(135deg, var(--gold), #a88b2c);
+            color: #222;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-spin:hover { transform: translateY(-2px); box-shadow: 0 0 25px rgba(212, 175, 55, 0.6); }
+        .btn-spin:active { transform: translateY(1px); }
+        .btn-spin:disabled { filter: grayscale(1); cursor: not-allowed; }
+
+        .btn-clear { background: rgba(255,255,255,0.1); color: #ccc; border: 1px solid #555; }
+        .btn-clear:hover { background: rgba(255,255,255,0.2); color: white; }
+
+        .message-area {
+            height: 30px;
+            margin-top: 10px;
+            text-align: center;
+            color: var(--gold);
+            font-weight: bold;
+            text-shadow: 0 1px 2px black;
+        }
+        
+        /* Chip Selector */
+        .chip-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        
+        .chip-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px dashed rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .chip-option.selected {
+            transform: scale(1.1) translateY(-5px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 10px rgba(0,0,0,0.5);
+        }
+        
+        .chip-10 { background: #c92b2b; color: white; }
+        .chip-50 { background: #1a4da0; color: white; }
+        .chip-100 { background: #1a1a1a; color: var(--gold); border-style: solid; }
+        .chip-500 { background: var(--gold); color: black; border-style: double; }
+
+    </style>
+</head>
+<body>
+    <a href="/games" style="position: absolute; top: 20px; left: 20px; color: #aaa; text-decoration: none; font-family: sans-serif; font-size: 14px;">← Exit Game</a>
+
+    <h1>Royale Roulette</h1>
+
+    <div class="game-container">
+        <!-- Wheel Section -->
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <canvas id="wheelCanvas" width="380" height="380"></canvas>
+        </div>
+
+        <!-- Table Section -->
+        <div class="table-container">
+            <div class="stats-bar">
+                <div class="stat-box">
+                    <span class="stat-label">Balance</span>
+                    <span class="stat-value" id="balanceDisplay">$1000</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Total Bet</span>
+                    <span class="stat-value" id="currentBetDisplay">$0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Last Win</span>
+                    <span class="stat-value" id="lastWinDisplay">$0</span>
+                </div>
+            </div>
+
+            <!-- Chip Selection -->
+            <div class="chip-selector">
+                <div class="chip-option chip-10 selected" onclick="selectChip(10, this)">10</div>
+                <div class="chip-option chip-50" onclick="selectChip(50, this)">50</div>
+                <div class="chip-option chip-100" onclick="selectChip(100, this)">100</div>
+                <div class="chip-option chip-500" onclick="selectChip(500, this)">500</div>
+            </div>
+
+            <div class="betting-grid" id="bettingGrid">
+                <!-- Generated by JS -->
+            </div>
+
+            <div class="controls">
+                <button class="btn-clear" onclick="clearBets()">Clear Bets</button>
+                <button class="btn-spin" id="spinBtn" onclick="spinWheel()">SPIN</button>
+            </div>
+            
+            <div class="message-area" id="messageArea">Place your bets...</div>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME CONFIGURATION ---
+        // European Roulette Order (0 is green, rest alternate red/black mostly)
+        const WHEEL_NUMBERS = [
+            0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 
+            10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
+        ];
+        
+        // Colors for numbers
+        const RED_NUMBERS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
+
+        // Canvas Setup
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = canvas.width / 2 - 10; // Padding inside border
+
+        // Game State
+        let balance = 1000;
+        let currentBetTotal = 0;
+        let bets = {}; // Object to store bets: { "RED": 100, "17": 50 }
+        let currentChipValue = 10;
+        let isSpinning = false;
+        let wheelAngle = 0; // Current rotation in radians
+
+        // --- DRAWING THE WHEEL ---
+        function drawWheel() {
+            const sliceAngle = (2 * Math.PI) / WHEEL_NUMBERS.length;
+
+            WHEEL_NUMBERS.forEach((number, i) => {
+                const angle = wheelAngle + i * sliceAngle;
+
+                // Slice Color
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + sliceAngle);
+                ctx.lineTo(centerX, centerY);
+                
+                if (number === 0) ctx.fillStyle = '#2b7a3e'; // Green
+                else if (RED_NUMBERS.includes(number)) ctx.fillStyle = '#c92b2b'; // Red
+                else ctx.fillStyle = '#1a1a1a'; // Black
+                
+                ctx.fill();
+                ctx.stroke();
+
+                // Text (Number)
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(number, radius - 15, 5);
+                ctx.restore();
+            });
+
+            // Inner Center Cap
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 40, 0, 2 * Math.PI);
+            ctx.fillStyle = '#d4af37'; // Gold center
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 35, 0, 2 * Math.PI);
+            ctx.fillStyle = '#222';
+            ctx.fill();
+        }
+
+        // --- SETUP BETTING BOARD ---
+        function createBoard() {
+            const grid = document.getElementById('bettingGrid');
+            
+            // 1. The Zero (Spans 3 rows)
+            const zeroDiv = document.createElement('div');
+            zeroDiv.className = 'bet-cell cell-green';
+            zeroDiv.textContent = '0';
+            zeroDiv.onclick = () => placeBet('0', zeroDiv);
+            grid.appendChild(zeroDiv);
+
+            // 2. The Numbers 1-36
+            // Grid fills row by row, but roulette table is usually column-major visually (1,2,3 is a col).
+            // In CSS Grid here: 3 rows, 12 cols.
+            // 1st Row: 3, 6, 9...
+            // 2nd Row: 2, 5, 8...
+            // 3rd Row: 1, 4, 7...
+            
+            // Actually simpler: Let's render standard rows 1, 2, 3... and use grid-column positioning
+            // Standard Layout:
+            // 3 6 9 ...
+            // 2 5 8 ...
+            // 1 4 7 ...
+            
+            // Loop through columns 1 to 12
+            for (let r = 0; r < 3; r++) { // 3 visual rows
+                 for (let c = 1; c <= 12; c++) {
+                    // Logic to calculate number based on standard board layout inverted
+                    // Row 0 (top) -> 3, 6, 9... (3 * c)
+                    // Row 1 (mid) -> 2, 5, 8... (3 * c - 1)
+                    // Row 2 (bot) -> 1, 4, 7... (3 * c - 2)
+                    let num;
+                    if (r === 0) num = 3 * c;
+                    else if (r === 1) num = 3 * c - 1;
+                    else num = 3 * c - 2;
+
+                    const cell = document.createElement('div');
+                    cell.className = `bet-cell ${RED_NUMBERS.includes(num) ? 'cell-red' : 'cell-black'}`;
+                    cell.textContent = num;
+                    cell.style.gridColumn = c + 1; // +1 because col 1 is Zero
+                    cell.style.gridRow = r + 1;
+                    cell.onclick = () => placeBet(num.toString(), cell);
+                    grid.appendChild(cell);
+                 }
+            }
+
+            // 3. Bottom Special Bets (2 Rows)
+            // Row 4: 1st 12, 2nd 12, 3rd 12
+            const dozens = [
+                { label: '1st 12', range: '1-12', col: '2 / span 4' },
+                { label: '2nd 12', range: '13-24', col: '6 / span 4' },
+                { label: '3rd 12', range: '25-36', col: '10 / span 4' }
+            ];
+
+            dozens.forEach(d => {
+                const cell = document.createElement('div');
+                cell.className = 'bet-cell cell-special';
+                cell.textContent = d.label;
+                cell.style.gridRow = 4;
+                cell.style.gridColumn = d.col;
+                cell.onclick = () => placeBet(d.label, cell); // Simplified key
+                grid.appendChild(cell);
+            });
+
+            // Row 5: 1-18, Even, Red, Black, Odd, 19-36
+            const bottomBets = [
+                { label: '1-18', type: 'LOW', col: '2 / span 2' },
+                { label: 'EVEN', type: 'EVEN', col: '4 / span 2' },
+                { label: 'RED', type: 'RED', col: '6 / span 2', bg: 'var(--red)' },
+                { label: 'BLACK', type: 'BLACK', col: '8 / span 2', bg: 'var(--black)' },
+                { label: 'ODD', type: 'ODD', col: '10 / span 2' },
+                { label: '19-36', type: 'HIGH', col: '12 / span 2' }
+            ];
+
+            bottomBets.forEach(b => {
+                const cell = document.createElement('div');
+                cell.className = 'bet-cell cell-special';
+                cell.textContent = b.label;
+                cell.style.gridRow = 5;
+                cell.style.gridColumn = b.col;
+                if(b.bg) cell.style.background = b.bg;
+                cell.onclick = () => placeBet(b.type, cell);
+                grid.appendChild(cell);
+            });
+        }
+
+        // --- GAME LOGIC ---
+        function selectChip(val, el) {
+            currentChipValue = val;
+            document.querySelectorAll('.chip-option').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function placeBet(key, element) {
+            if (isSpinning) return;
+            if (balance < currentChipValue) {
+                showMessage("Not enough money!");
+                return;
+            }
+
+            // Update Logic
+            if (!bets[key]) bets[key] = 0;
+            bets[key] += currentChipValue;
+            balance -= currentChipValue;
+            currentBetTotal += currentChipValue;
+
+            updateStats();
+
+            // Visual Chip
+            // Remove existing chip if any to update value
+            const existingChip = element.querySelector('.chip-marker');
+            if (existingChip) existingChip.remove();
+
+            const chip = document.createElement('div');
+            chip.className = 'chip-marker';
+            chip.textContent = bets[key];
+            // Roughly random offset for realism
+            chip.style.left = '50%';
+            chip.style.top = '50%';
+            chip.style.transform = 'translate(-50%, -50%)';
+            
+            element.appendChild(chip);
+        }
+
+        function clearBets() {
+            if (isSpinning) return;
+            // Refund bets to balance
+            balance += currentBetTotal;
+            currentBetTotal = 0;
+            bets = {};
+            
+            // Remove UI chips
+            document.querySelectorAll('.chip-marker').forEach(c => c.remove());
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('balanceDisplay').textContent = '$' + balance;
+            document.getElementById('currentBetDisplay').textContent = '$' + currentBetTotal;
+        }
+
+        function showMessage(msg) {
+            document.getElementById('messageArea').textContent = msg;
+        }
+
+        // --- SPIN MECHANICS ---
+        function spinWheel() {
+            if (isSpinning || currentBetTotal === 0) {
+                if(currentBetTotal === 0) showMessage("Place a bet first!");
+                return;
+            }
+            
+            isSpinning = true;
+            document.getElementById('spinBtn').disabled = true;
+            showMessage("No more bets!");
+
+            // Determine Winning Number randomly
+            const winningIndex = Math.floor(Math.random() * WHEEL_NUMBERS.length);
+            const winningNumber = WHEEL_NUMBERS[winningIndex];
+
+            // Math for rotation
+            // We want the wheel to land such that the winning number is at the top (Angle ~ -PI/2 or 270 deg)
+            // But our draw logic starts 0 at 3 o'clock. Pointer is at 12 o'clock (-PI/2).
+            
+            const sliceAngle = (2 * Math.PI) / WHEEL_NUMBERS.length;
+            
+            // Angle where the winning number is located currently (index * slice)
+            // We need to rotate the wheel such that this angle aligns with -PI/2
+            
+            // Target Rotation calculation:
+            // extraSpins + (targetAlignment - currentNumberAngle)
+            const extraSpins = 5 + Math.random() * 2; // Spin 5-7 times
+            const targetRotation = (extraSpins * 2 * Math.PI) + 
+                                   ( -Math.PI/2 - (winningIndex * sliceAngle));
+
+            // Animate using simple variable steps for physics feel
+            let start = null;
+            const duration = 5000; // 5 seconds
+            const startAngle = wheelAngle;
+
+            function animate(timestamp) {
+                if (!start) start = timestamp;
+                const progress = timestamp - start;
+                const percent = Math.min(progress / duration, 1);
+                
+                // Ease Out Cubic function
+                const easeOut = 1 - Math.pow(1 - percent, 3);
+                
+                wheelAngle = startAngle + (targetRotation - startAngle) * easeOut;
+                
+                // Normalize angle for drawing text correctly? Not strictly needed for canvas rotate
+                drawWheel();
+
+                if (progress < duration) {
+                    requestAnimationFrame(animate);
+                } else {
+                    finishSpin(winningNumber);
+                }
+            }
+            
+            requestAnimationFrame(animate);
+        }
+
+        function finishSpin(number) {
+            isSpinning = false;
+            document.getElementById('spinBtn').disabled = false;
+            
+            // Calculate Winnings
+            let winnings = 0;
+            const numColor = number === 0 ? 'GREEN' : (RED_NUMBERS.includes(number) ? 'RED' : 'BLACK');
+            const numParity = number === 0 ? 'NONE' : (number % 2 === 0 ? 'EVEN' : 'ODD');
+            const numRange = number === 0 ? 'NONE' : (number <= 18 ? 'LOW' : 'HIGH');
+            
+            // Check Straight Up
+            if (bets[number.toString()]) winnings += bets[number.toString()] * 36;
+            
+            // Check Colors
+            if (bets[numColor]) winnings += bets[numColor] * 2;
+            
+            // Check Parity
+            if (bets[numParity]) winnings += bets[numParity] * 2;
+            
+            // Check Range
+            if (bets[numRange]) winnings += bets[numRange] * 2;
+            
+            // Check Dozens
+            let dozenLabel = '';
+            if (number >= 1 && number <= 12) dozenLabel = '1st 12';
+            else if (number >= 13 && number <= 24) dozenLabel = '2nd 12';
+            else if (number >= 25 && number <= 36) dozenLabel = '3rd 12';
+            
+            if (dozenLabel && bets[dozenLabel]) winnings += bets[dozenLabel] * 3;
+
+            // Result
+            if (winnings > 0) {
+                showMessage(`Result: ${number} (${numColor}). YOU WON $${winnings}!`);
+                balance += winnings;
+                document.getElementById('lastWinDisplay').textContent = '$' + winnings;
+            } else {
+                showMessage(`Result: ${number} (${numColor}). Better luck next time.`);
+                document.getElementById('lastWinDisplay').textContent = '$0';
+            }
+            
+            // Reset for next round
+            bets = {};
+            currentBetTotal = 0;
+            document.querySelectorAll('.chip-marker').forEach(c => c.remove());
+            updateStats();
+        }
+
+        // Init
+        createBoard();
+        drawWheel();
+        updateStats();
+
+    </script>
+</body>
+</html>

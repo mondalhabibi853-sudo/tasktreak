@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Checkout</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        /* --- RESET & BASE --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background: #f0f2f5; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+
+        /* --- LAYOUT --- */
+        .checkout-container {
+            background: white; width: 100%; max-width: 900px; min-height: 550px;
+            border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            display: grid; grid-template-columns: 350px 1fr; overflow: hidden;
+        }
+
+        /* --- LEFT PANEL (SUMMARY) --- */
+        .order-summary { background: #0f172a; color: white; padding: 40px; position: relative; }
+        .brand-logo { background: white; color: #0f172a; padding: 5px 10px; font-weight: bold; border-radius: 4px; display: inline-block; margin-bottom: 20px; }
+        .order-total-label { font-size: 0.9rem; opacity: 0.7; margin-bottom: 5px; }
+        .order-total-amount { font-size: 2.5rem; font-weight: 700; margin-bottom: 30px; }
+        .order-details-box { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 20px; }
+        .detail-row { margin-bottom: 15px; }
+        .detail-label { font-size: 0.8rem; opacity: 0.6; display: block; margin-bottom: 4px; }
+        .detail-value { font-size: 1rem; font-weight: 500; }
+        /* ... existing styles ... */
+
+/* NEW CANCEL BUTTON STYLE */
+.btn-cancel {
+    position: absolute; 
+    bottom: 30px; 
+    left: 40px;
+    color: white; 
+    text-decoration: none; 
+    font-weight: 700; /* Bold */
+    font-size: 1rem;
+    padding: 12px 24px; 
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.15); /* Glass effect */
+    border: 1px solid rgba(255, 255, 255, 0.3); /* Distinct border */
+    transition: all 0.2s; 
+    display: flex; 
+    align-items: center; 
+    gap: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+}
+
+.btn-cancel:hover {
+    background: #38bdf8; /* Bright Blue/Cyan on hover */
+    color: #0f172a; /* Dark text */
+    border-color: #38bdf8;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(56, 189, 248, 0.3); /* Glow effect */
+}
+
+/* Responsive adjustment */
+@media (max-width: 800px) {
+    .checkout-container { grid-template-columns: 1fr; }
+    .order-summary, .payment-section { padding: 25px; }
+    
+    /* Make button full width on mobile so it's easy to tap */
+    .btn-cancel { 
+        position: static; 
+        margin-top: 30px; 
+        width: 100%; 
+        justify-content: center; 
+    }
+}
+        /* --- RIGHT PANEL (PAYMENT) --- */
+        .payment-section { padding: 40px; background: #fff; }
+        .amount-input-group { margin-bottom: 25px; }
+        .amount-input-group input {
+            width: 100%; padding: 15px; font-size: 1.1rem; border: 2px solid #e2e8f0; border-radius: 8px; outline: none; transition: border-color 0.2s;
+        }
+        .amount-input-group input:focus { border-color: #38bdf8; }
+
+        /* --- PAYMENT METHODS LIST --- */
+        .section-title { font-size: 1.1rem; font-weight: 600; color: #333; margin-bottom: 20px; }
+        .payment-methods { display: flex; flex-direction: column; gap: 10px; }
+        .method-item { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; transition: all 0.2s; }
+        .method-header {
+            padding: 15px; background: white; cursor: pointer; display: flex; align-items: center; gap: 15px; font-weight: 500; color: #334155;
+        }
+        .method-header:hover { background: #f8fafc; }
+        .method-icon { width: 24px; height: 24px; color: #64748b; }
+        .method-body { padding: 20px; border-top: 1px solid #e2e8f0; background: #f8fafc; display: none; }
+        .method-item.active .method-body { display: block; }
+
+        /* Form Elements */
+        .input-box { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 10px; }
+        .pay-btn { width: 100%; padding: 14px; background: #0f172a; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background 0.2s, opacity 0.2s; }
+        .pay-btn:hover:not(:disabled) { background: #1e293b; }
+        .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .card-error-msg { color: #ef4444; font-size: 0.85rem; margin-bottom: 10px; display: none; font-weight: 500; }
+
+        /* --- DYNAMIC QR SECTION --- */
+        .qr-wrapper {
+            position: relative; width: 160px; height: 160px; margin: 0 auto 15px auto; cursor: pointer; border-radius: 12px; overflow: hidden;
+        }
+        /* Blurred State */
+        .qr-blur-container {
+            filter: blur(8px); transition: filter 0.3s ease; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: white;
+        }
+        /* Overlay Layer */
+        .qr-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6); color: white;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 1; transition: opacity 0.3s ease;
+        }
+        .qr-wrapper:hover .qr-overlay { background: rgba(15, 23, 42, 0.4); }
+
+        /* Active (Unblurred) State */
+        .qr-wrapper.active .qr-blur-container { filter: blur(0); }
+        .qr-wrapper.active .qr-overlay { opacity: 0; pointer-events: none; }
+
+        /* Timer & Failure Messages */
+        .qr-timer { margin-top: 10px; font-weight: bold; color: #334155; height: 20px; }
+        .qr-failed-msg {
+            color: #ef4444; font-weight: bold; display: none; animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        /* UPI App Buttons */
+        .upi-apps-container { display: flex; justify-content: center; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .upi-app-btn {
+            text-decoration: none; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; transition: transform 0.1s; display: flex; align-items: center; gap: 5px;
+        }
+        .upi-app-btn:hover { transform: translateY(-2px); }
+        .btn-gpay { background: #e0e7ff; color: #3730a3; }
+        .btn-phonepe { background: #f3e8ff; color: #6b21a8; }
+        .btn-paytm { background: #dbeafe; color: #1e40af; }
+
+        /* Responsive */
+        @media (max-width: 800px) {
+            .checkout-container { grid-template-columns: 1fr; }
+            .order-summary, .payment-section { padding: 25px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="checkout-container">
+        
+        <div class="order-summary">
+            <div class="brand-logo">Task Treak</div>
+            <div class="order-total-label">PAYING TO TASK TREAK</div>
+            <div class="order-total-amount" id="display-amount">₹10.00</div>
+
+            <div class="order-details-box">
+                <div class="detail-row">
+                    <span class="detail-label">Email ID</span>
+                    <span class="detail-value">{{ current_user.email }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Purpose</span>
+                    <span class="detail-value">Wallet Top-up</span>
+                </div>
+            </div>
+            
+            <a href="/games" class="btn-cancel">
+        <i class="ph ph-arrow-left" style="font-weight: bold;"></i> Cancel & Play Games
+    </a>
+</div>
+
+        <div class="payment-section">
+            
+           <div class="amount-input-group">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <label style="font-size: 0.85rem; font-weight: bold; color: #64748b; margin: 0;">ENTER AMOUNT</label>
+        
+        <span style="font-size: 0.8rem; color: #10b981; font-weight: 700; background: #ecfdf5; padding: 2px 8px; border-radius: 4px;">
+            ✨ Top up just ₹5/- & play forever!
+        </span>
+    </div>
+    
+    <input type="number" id="input-amount" value="10" min="1" oninput="updateAmount()">
+</div>
+            <div class="section-title">Select Payment Method</div>
+
+            <div class="payment-methods">
+                
+                <div class="method-item" onclick="toggleMethod(this)">
+                    <div class="method-header">
+                        <i class="ph ph-credit-card method-icon"></i>
+                        <span>Card / Automated</span>
+                    </div>
+                    <div class="method-body">
+                        <div id="card-error" class="card-error-msg">
+                            <i class="ph ph-warning-circle"></i> You must add a minimum of ₹100 for card transactions.
+                        </div>
+                        <form action="/create-checkout-session" method="POST">
+                            <input type="hidden" name="amount" class="hidden-amount-field">
+                            <button type="submit" id="stripe-btn" class="pay-btn" style="background: #635bff;">Proceed to Stripe</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="method-item active" onclick="toggleMethod(this)">
+                    <div class="method-header">
+                        <i class="ph ph-qr-code method-icon"></i>
+                        <span>Scan QR / UPI Apps</span>
+                    </div>
+                    <div class="method-body" style="text-align: center;">
+                        
+                        <div class="qr-wrapper" id="qr-wrapper" onclick="handleQrClick(event)">
+                            <div class="qr-blur-container">
+                                <div id="qrcode"></div>
+                            </div>
+                            <div class="qr-overlay" id="qr-overlay">
+                                <i class="ph ph-hand-tap" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                                <span>Click to Reveal QR</span>
+                            </div>
+                        </div>
+
+                        <div class="qr-timer" id="qr-timer-display"></div>
+                        <div class="qr-failed-msg" id="qr-failed-msg">Payment Session Timed Out</div>
+                        
+                        <div style="font-size: 0.8rem; color: #64748b; margin-top: 15px; margin-bottom: 5px;">Tap to Pay with Installed Apps</div>
+                        <div class="upi-apps-container">
+                            <a href="#" id="btn-gpay" class="upi-app-btn btn-gpay"><i class="ph ph-google-logo"></i> GPay</a>
+                            <a href="#" id="btn-phonepe" class="upi-app-btn btn-phonepe"><i class="ph ph-currency-inr"></i> PhonePe</a>
+                            <a href="#" id="btn-paytm" class="upi-app-btn btn-paytm">Paytm</a>
+                        </div>
+
+                        <div style="margin: 20px 0; border-top: 1px solid #e2e8f0;"></div>
+                        
+                        <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 10px; text-align: left;">After payment, enter Transaction ID / UTR below:</p>
+                        <form action="/manual-topup" method="POST">
+                            <input type="hidden" name="amount" class="hidden-amount-field">
+                            <input type="text" name="txn_id" class="input-box" placeholder="Enter UTR (e.g. 321456...)" required onclick="event.stopPropagation()">
+                            <button type="submit" class="pay-btn">Verify Payment</button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const adminUPI = "{{ admin_upi }}"; 
+        let qrTimerInterval;
+        let isQrActive = false;
+        const QR_TIMEOUT_SECONDS = 30;
+
+        function updateAmount() {
+            const val = parseFloat(document.getElementById('input-amount').value) || 0;
+            const display = document.getElementById('display-amount');
+            const hiddenFields = document.querySelectorAll('.hidden-amount-field');
+            const stripeBtn = document.getElementById('stripe-btn');
+            const cardError = document.getElementById('card-error');
+            
+            // Update Display
+            display.textContent = '₹' + val.toFixed(2);
+            hiddenFields.forEach(field => field.value = val);
+            
+            // --- Requirement 2: Card Minimum Validation ---
+            if (val < 100) {
+                stripeBtn.disabled = true;
+                stripeBtn.innerText = "Minimum ₹100 Required";
+                cardError.style.display = 'block';
+            } else {
+                stripeBtn.disabled = false;
+                stripeBtn.innerText = "Proceed to Stripe";
+                cardError.style.display = 'none';
+            }
+            
+            // Generating UPI Link
+            const upiLink = `upi://pay?pa=${adminUPI}&pn=TaskTreak&am=${val}&cu=INR`;
+
+            // Update QR Code
+            const qrDiv = document.getElementById('qrcode');
+            qrDiv.innerHTML = "";
+            new QRCode(qrDiv, { text: upiLink, width: 150, height: 150 });
+
+            // --- Requirement 4: Update UPI App Buttons ---
+            document.getElementById('btn-gpay').href = upiLink;
+            document.getElementById('btn-phonepe').href = upiLink;
+            document.getElementById('btn-paytm').href = upiLink;
+
+            // Reset QR state on amount change
+            resetQrState();
+        }
+
+        // --- Requirement 1: QR Interaction & Timer Logic ---
+        function handleQrClick(event) {
+            event.stopPropagation(); // Prevent closing the accordion item
+            if (isQrActive) return; // Already active
+
+            isQrActive = true;
+            document.getElementById('qr-wrapper').classList.add('active');
+            startQrTimer();
+        }
+
+        function startQrTimer() {
+            let timeLeft = QR_TIMEOUT_SECONDS;
+            const timerDisplay = document.getElementById('qr-timer-display');
+            const failedMsg = document.getElementById('qr-failed-msg');
+            
+            timerDisplay.style.display = 'block';
+            failedMsg.style.display = 'none';
+            timerDisplay.textContent = `Session expires in: 00:${timeLeft}`;
+
+            clearInterval(qrTimerInterval);
+            qrTimerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = `Session expires in: 00:${timeLeft < 10 ? '0' + timeLeft : timeLeft}`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(qrTimerInterval);
+                    timerDisplay.style.display = 'none';
+                    failedMsg.style.display = 'block';
+                    // Auto refresh state after showing failure briefly
+                    setTimeout(resetQrState, 3000);
+                }
+            }, 1000);
+        }
+
+        function resetQrState() {
+            clearInterval(qrTimerInterval);
+            isQrActive = false;
+            document.getElementById('qr-wrapper').classList.remove('active');
+            document.getElementById('qr-timer-display').style.display = 'none';
+            document.getElementById('qr-failed-msg').style.display = 'none';
+        }
+
+        function toggleMethod(element) {
+            document.querySelectorAll('.method-item').forEach(el => {
+                if(el !== element) el.classList.remove('active');
+            });
+            element.classList.toggle('active');
+            // Ensure click on QR wrapper doesn't close the item
+            const body = element.querySelector('.method-body');
+            body.onclick = (e) => {
+                 if (e.target.closest('.qr-wrapper') || e.target.closest('input') || e.target.closest('button') || e.target.closest('a')) {
+                     e.stopPropagation();
+                 }
+            };
+        }
+
+        // Init
+        updateAmount();
+        // Open QR section by default for better UX
+        document.querySelector('.method-item:nth-child(2)').classList.add('active');
+    </script>
+</body>
+</html>

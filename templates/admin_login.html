@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Override</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: monospace; }
+        body { background: #000; color: #0f0; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        
+        .access-panel {
+            border: 2px solid #0f0;
+            padding: 40px;
+            width: 320px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+            background: rgba(0, 20, 0, 0.9);
+        }
+        
+        h2 { margin-bottom: 20px; text-transform: uppercase; letter-spacing: 2px; }
+        
+        input {
+            background: #000;
+            border: 1px solid #0f0;
+            color: #0f0;
+            padding: 10px;
+            width: 100%;
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 20px;
+            outline: none;
+            letter-spacing: 10px;
+        }
+        
+        button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+        }
+        
+        button:hover { background: #cfc; }
+        .error { color: red; margin-bottom: 10px; display: block; border-color: red; }
+    </style>
+</head>
+<body>
+
+    <div class="access-panel">
+        <h2>Admin Override</h2>
+        
+        {% if error %}
+        <p style="color: #ff3333; margin-bottom: 15px;">ACCESS DENIED</p>
+        {% endif %}
+
+        <form method="POST">
+            <label style="font-size: 0.8rem; margin-bottom: 10px; display: block;">ENTER 4-DIGIT PIN</label>
+            <input type="password" name="pin" maxlength="4" autofocus required placeholder="****">
+            <button type="submit">EXECUTE</button>
+        </form>
+        
+        <a href="/dashboard" style="color: #0f0; margin-top: 20px; display: block; text-decoration: none; font-size: 0.8rem;">[ ABORT ]</a>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Code</title>
+    <style>
+        /* --- RESET & CORE --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace; /* Monospace for code vibe */
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            background-color: #050505; /* Deep black-grey */
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff; /* Classic White */
+        }
+
+        /* --- MATRIX CANVAS --- */
+        #matrix-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.4; /* Subtle background */
+        }
+
+        /* --- CARD STYLING --- */
+        .otp-card {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 380px;
+            padding: 40px 30px;
+            
+            /* Dark Glass - Neutral */
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            
+            /* Classic White border glow */
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.05), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            
+            text-align: center;
+        }
+
+        .header h2 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        .header p {
+            color: #a3a3a3; /* Silver grey */
+            font-size: 0.8rem;
+            margin-bottom: 30px;
+        }
+
+        /* OTP Inputs Container */
+        .otp-inputs {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        /* Individual Boxes */
+        .otp-inputs input {
+            width: 50px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .otp-inputs input:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #fff;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* Button */
+        .verify-btn {
+            width: 100%;
+            padding: 15px;
+            background: #fff;
+            color: #000;
+            border: none;
+            font-weight: bold;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .verify-btn:hover {
+            background: #e5e5e5;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+
+        .resend {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .resend a {
+            color: #fff;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: 0.3s;
+        }
+
+        .resend a:hover {
+            border-bottom: 1px solid #fff;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Glitch Effect on Hover for Card */
+        @keyframes glitch-skew {
+            0% { transform: skew(0deg); }
+            20% { transform: skew(-2deg); }
+            40% { transform: skew(2deg); }
+            60% { transform: skew(-1deg); }
+            80% { transform: skew(1deg); }
+            100% { transform: skew(0deg); }
+        }
+
+        .otp-card:hover {
+            animation: glitch-skew 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <div class="otp-card">
+    <div class="header">
+        <h2>SYSTEM AUTH</h2>
+        <p>Enter the 6-digit protocol sent to your email.</p>
+    </div>
+
+<div style="color: #f87171; font-size: 0.9rem; margin-bottom: 15px;">{{ error_message }}</div>
+
+<form action="/verify-otp" method="POST">
+    
+    <div class="input-group" style="margin-bottom: 25px;">
+        <input 
+            type="text" 
+            name="otp_code" 
+            maxlength="6" 
+            style="width: 100%; height: 60px; font-size: 1.5rem; text-align: center; letter-spacing: 5px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff;" 
+            placeholder="— — — — — —" 
+            required
+            autofocus
+        >
+    </div>
+
+    <input type="hidden" name="token" value="{{ token }}">
+    
+    <button type="submit" class="verify-btn">Execute</button>
+</form>
+
+<div class="resend">
+    Signal lost? <a href="/forgot-password">Re-transmit Code</a>
+</div>
+
+</div>
+
+     
+
+    <script>
+        /* --- MATRIX RAIN EFFECT --- */
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        // Characters to drop (Matrix katakana + latin)
+        const chars = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const charArray = chars.split('');
+        
+        const fontSize = 14;
+        const columns = width / fontSize;
+
+        // Array to track y-coordinate of each column
+        const drops = [];
+        for (let i = 0; i < columns; i++) {
+            drops[i] = 1;
+        }
+
+        function drawMatrix() {
+            // Black background with slight opacity to create "trail" effect
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.05)';
+            ctx.fillRect(0, 0, width, height);
+
+            // CHANGED: Silver/White color for the rain
+            ctx.fillStyle = '#cfcfcf'; 
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                // Random character
+                const text = charArray[Math.floor(Math.random() * charArray.length)];
+                
+                // Draw character
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                // Reset drop to top randomly or if it falls off screen
+                if (drops[i] * fontSize > height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+
+                // Increment y coordinate
+                drops[i]++;
+            }
+        }
+
+        // Loop animation
+        setInterval(drawMatrix, 33);
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+
+        /* --- OTP INPUT LOGIC (Auto-Focus) --- */
+        const inputs = document.querySelectorAll('.otp-inputs input');
+
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                // If user typed a number
+                if (e.target.value.length === 1) {
+                    // Move to next input if it exists
+                    if (index < inputs.length - 1) {
+                        inputs[index + 1].focus();
+                    }
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                // Handle Backspace
+                if (e.key === 'Backspace' && e.target.value === '') {
+                    // Move to previous input if it exists
+                    if (index > 0) {
+                        inputs[index - 1].focus();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Withdraw - Task Treak</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #0f172a; color: white; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+        
+        .container { background: #1e293b; padding: 40px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); width: 100%; max-width: 450px; }
+        
+        h2 { margin-bottom: 20px; color: #f59e0b; text-align: center; }
+        .balance-hint { text-align: center; color: #94a3b8; margin-bottom: 30px; font-size: 0.9rem; }
+        
+        label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: #cbd5e1; }
+        input { width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid #475569; border-radius: 8px; color: white; margin-bottom: 20px; outline: none; }
+        input:focus { border-color: #f59e0b; }
+        
+        button { width: 100%; padding: 14px; background: #f59e0b; color: #0f172a; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #d97706; }
+        
+        .cancel { display: block; text-align: center; margin-top: 15px; color: #64748b; text-decoration: none; font-size: 0.9rem; }
+        .error { background: rgba(248, 113, 113, 0.2); color: #f87171; padding: 10px; border-radius: 6px; margin-bottom: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Withdraw Funds</h2>
+        <div class="balance-hint">Available Balance: ₹{{ "%.2f"|format(current_user.balance) }}</div>
+
+        {% if error_message %}
+        <div class="error">{{ error_message }}</div>
+        {% endif %}
+
+        <form method="POST">
+            <label>Amount to Withdraw (Min ₹100)</label>
+            <input type="number" name="amount" placeholder="1000" min="100" required>
+            
+            <label>Bank Account Number</label>
+            <input type="text" name="bank_acc" placeholder="XXXXXXXXXXXXXXXX" required>
+            
+            <label>IFSC Code / UPI ID</label>
+            <input type="text" name="upi_id" placeholder="SBIN0001234 or user@upi" required>
+
+            <label>Phone Number</label>
+            <input type="text" name="phone" placeholder="9876543210" required>
+            
+            <button type="submit">Submit Request</button>
+        </form>
+
+        <a href="/wallet" class="cancel">Cancel</a>
+    </div>
+
+</body>
+</html>

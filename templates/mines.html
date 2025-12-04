@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER MINES // PROTOCOL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff00aa;
+            --neon-green: #00ff41;
+            --bg-dark: #050505;
+            --panel-bg: #0a0a0f;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Cyberpunk UI Elements */
+        .cyber-border {
+            position: relative;
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.05);
+            clip-path: polygon(
+                0 0, 
+                100% 0, 
+                100% calc(100% - 20px), 
+                calc(100% - 20px) 100%, 
+                0 100%
+            );
+        }
+
+        .cyber-border::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 20px;
+            height: 2px;
+            background: var(--neon-cyan);
+            transform: rotate(45deg) translate(-5px, 8px);
+        }
+
+        .cyber-input {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+        }
+
+        .cyber-input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+            outline: none;
+        }
+
+        .cyber-btn {
+            background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.1), transparent);
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .cyber-btn:hover:not(:disabled) {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        .cyber-btn:disabled {
+            border-color: #333;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        .btn-green {
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.1), transparent);
+        }
+        .btn-green:hover:not(:disabled) {
+            background: var(--neon-green);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-green);
+        }
+
+        /* Grid Styles */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            perspective: 1000px;
+        }
+
+        .tile {
+            aspect-ratio: 1;
+            background: #1a1a20;
+            border-radius: 8px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.4s, box-shadow 0.3s;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .tile:hover:not(.revealed):not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+            border-color: var(--neon-cyan);
+        }
+
+        .tile.revealed {
+            transform: rotateY(180deg);
+        }
+
+        .tile-front, .tile-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 1.5rem;
+        }
+
+        .tile-front {
+            background: linear-gradient(135deg, #1a1a20 0%, #111 100%);
+        }
+
+        .tile-back {
+            background: #0f0f15;
+            transform: rotateY(180deg);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tile.gem .tile-back {
+            box-shadow: inset 0 0 20px rgba(0, 255, 65, 0.2);
+            border-color: var(--neon-green);
+        }
+
+        .tile.mine .tile-back {
+            box-shadow: inset 0 0 20px rgba(255, 0, 170, 0.3);
+            border-color: var(--neon-pink);
+        }
+
+        .diamond-icon {
+            filter: drop-shadow(0 0 5px var(--neon-green));
+            color: var(--neon-green);
+            animation: pulse 2s infinite;
+        }
+
+        .mine-icon {
+            filter: drop-shadow(0 0 8px var(--neon-pink));
+            color: var(--neon-pink);
+            animation: shake 0.5s infinite;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .glitch-text {
+            position: relative;
+        }
+
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch-text::before {
+            left: 2px;
+            text-shadow: -1px 0 var(--neon-pink);
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+
+        .glitch-text::after {
+            left: -2px;
+            text-shadow: -1px 0 var(--neon-cyan);
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(13px, 9999px, 86px, 0); }
+            20% { clip: rect(96px, 9999px, 18px, 0); }
+            40% { clip: rect(5px, 9999px, 137px, 0); }
+            60% { clip: rect(44px, 9999px, 60px, 0); }
+            80% { clip: rect(106px, 9999px, 28px, 0); }
+            100% { clip: rect(27px, 9999px, 63px, 0); }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+        
+        .history-pill {
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 0.7rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .history-pill.win { border-bottom: 2px solid var(--neon-green); color: var(--neon-green); }
+        .history-pill.loss { border-bottom: 2px solid var(--neon-pink); color: var(--neon-pink); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+<a href="/games" class="fixed top-4 left-4 z-50 text-gray-500 hover:text-[#00f3ff] transition-colors font-mono text-sm flex items-center gap-2 cursor-pointer no-underline">
+    <i class="fas fa-arrow-left"></i> HUB
+</a>
+    <!-- Audio Logic (Hidden) -->
+    <div id="audio-context"></div>
+
+    <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Sidebar Controls -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="cyber-border p-6 flex flex-col gap-6">
+                <div class="flex justify-between items-center mb-2">
+                    <h1 class="text-3xl font-cyber font-bold tracking-wider glitch-text" data-text="CYBER MINES">CYBER MINES</h1>
+                    <div class="text-xs text-gray-400 font-mono">SYS.VER.2.0</div>
+                </div>
+
+                <!-- Wallet -->
+                <div class="bg-black/40 p-3 rounded border border-gray-800 flex justify-between items-center">
+                    <span class="text-gray-400 text-sm">BALANCE</span>
+                    <span class="font-mono text-xl text-white font-bold">$<span id="balance-display">1000.00</span></span>
+                </div>
+
+                <!-- Controls -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs text-gray-400 font-bold mb-1 block">BET AMOUNT</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="bet-input" value="10" min="1" class="cyber-input w-full p-3 text-white font-mono rounded" placeholder="0.00">
+                            <button onclick="setBetHalf()" class="cyber-btn px-3 rounded text-xs font-bold">½</button>
+                            <button onclick="setBetDouble()" class="cyber-btn px-3 rounded text-xs font-bold">2x</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-gray-400 font-bold mb-1 block">MINES (1-24)</label>
+                        <div class="relative">
+                            <input type="range" id="mines-input" min="1" max="24" value="3" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-[var(--neon-cyan)]">
+                            <div class="flex justify-between text-xs mt-2 font-mono">
+                                <span class="text-[var(--neon-cyan)]" id="mines-display">3 MINES</span>
+                                <span class="text-gray-500">MAX 24</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="action-btn" class="w-full cyber-btn p-4 rounded text-xl font-bold font-cyber mt-4">
+                        BET
+                    </button>
+                </div>
+
+                <!-- Game Info -->
+                <div class="grid grid-cols-2 gap-4 pt-4 border-t border-gray-800">
+                    <div>
+                        <div class="text-xs text-gray-500">NEXT MULTIPLIER</div>
+                        <div id="next-mult" class="text-xl font-mono text-[var(--neon-cyan)]">1.00x</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-500">CURRENT PROFIT</div>
+                        <div id="current-profit" class="text-xl font-mono text-[var(--neon-green)]">$0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="cyber-border p-4 h-48 overflow-hidden flex flex-col">
+                <div class="text-xs text-gray-400 font-bold mb-3 tracking-widest">TRANSACTION LOG</div>
+                <div id="history-container" class="flex flex-wrap content-start gap-2 overflow-y-auto h-full pr-2 custom-scrollbar">
+                    <!-- History items injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Grid Area -->
+        <div class="lg:col-span-8 relative">
+            <div class="cyber-border p-6 h-full flex flex-col justify-center relative">
+                
+                <!-- Grid Overlay for Inactive State -->
+                <div id="grid-overlay" class="absolute inset-0 z-10 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center hidden">
+                    <h2 id="overlay-msg" class="text-4xl font-cyber font-bold mb-4 text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">GAME OVER</h2>
+                    <div id="overlay-value" class="text-2xl font-mono mb-6"></div>
+                </div>
+
+                <!-- The Grid -->
+                <div id="grid-container" class="game-grid w-full max-w-lg mx-auto">
+                    <!-- Tiles injected by JS -->
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME STATE ---
+        const state = {
+            balance: 1000.00,
+            bet: 10.00,
+            minesCount: 3,
+            isPlaying: false,
+            grid: [], // 0 = gem, 1 = mine
+            revealed: [],
+            gemsFound: 0,
+            gameOver: false
+        };
+
+        // --- AUDIO ENGINE (Synthesized) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'gem') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'mine') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.5);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'start') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            }
+        }
+
+        // --- DOM ELEMENTS ---
+        const el = {
+            grid: document.getElementById('grid-container'),
+            balance: document.getElementById('balance-display'),
+            betInput: document.getElementById('bet-input'),
+            minesInput: document.getElementById('mines-input'),
+            minesDisplay: document.getElementById('mines-display'),
+            actionBtn: document.getElementById('action-btn'),
+            nextMult: document.getElementById('next-mult'),
+            profit: document.getElementById('current-profit'),
+            overlay: document.getElementById('grid-overlay'),
+            overlayMsg: document.getElementById('overlay-msg'),
+            overlayValue: document.getElementById('overlay-value'),
+            history: document.getElementById('history-container')
+        };
+
+        // --- INIT ---
+        function initGrid() {
+            el.grid.innerHTML = '';
+            for (let i = 0; i < 25; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                tile.dataset.index = i;
+                tile.onclick = () => handleTileClick(i);
+                
+                tile.innerHTML = `
+                    <div class="tile-front"></div>
+                    <div class="tile-back"></div>
+                `;
+                el.grid.appendChild(tile);
+            }
+        }
+
+        // --- CORE LOGIC ---
+        
+        // Calculate probability-based multiplier
+        // Formula: Multiplier = Multiplier * (Total Remaining Tiles / Safe Remaining Tiles)
+        function calculateMultiplier(gemsFound) {
+            let mult = 1.0;
+            // A simplified mock calculation closest to standard casino algorithms
+            // (1 - house_edge) * (25 choose mines) / ((25-gems) choose mines)
+            
+            // For simplicity in JS demo, we simulate the standard progression
+            // Based on nCr probability
+            
+            const totalTiles = 25;
+            const mines = state.minesCount;
+            
+            for(let i=0; i<gemsFound; i++) {
+                const remainingTiles = totalTiles - i;
+                const remainingSafe = totalTiles - mines - i;
+                mult *= (remainingTiles / remainingSafe);
+            }
+            
+            return Math.floor(mult * 0.97 * 100) / 100; // 3% House Edge
+        }
+
+        function updateUI() {
+            el.balance.innerText = state.balance.toFixed(2);
+            el.minesDisplay.innerText = `${state.minesCount} MINES`;
+            
+            if (state.isPlaying) {
+                // Cashout State
+                const currentMult = calculateMultiplier(state.gemsFound);
+                const nextMult = calculateMultiplier(state.gemsFound + 1);
+                const currentWin = state.bet * currentMult;
+                
+                el.actionBtn.innerText = `CASHOUT $${currentWin.toFixed(2)}`;
+                el.actionBtn.className = "w-full cyber-btn btn-green p-4 rounded text-xl font-bold font-cyber mt-4";
+                el.actionBtn.onclick = cashout;
+                
+                el.nextMult.innerText = `${nextMult.toFixed(2)}x`;
+                el.profit.innerText = `+$${(currentWin - state.bet).toFixed(2)}`;
+            } else {
+                // Bet State
+                el.actionBtn.innerText = "BET";
+                el.actionBtn.className = "w-full cyber-btn p-4 rounded text-xl font-bold font-cyber mt-4";
+                el.actionBtn.onclick = startGame;
+                
+                el.nextMult.innerText = "1.00x";
+                el.profit.innerText = "$0.00";
+            }
+        }
+
+        function startGame() {
+            const betVal = parseFloat(el.betInput.value);
+            if (isNaN(betVal) || betVal <= 0) return alert("Invalid Bet");
+            if (betVal > state.balance) return alert("Insufficient Balance");
+
+            playSound('start');
+
+            // Reset State
+            state.balance -= betVal;
+            state.bet = betVal;
+            state.minesCount = parseInt(el.minesInput.value);
+            state.isPlaying = true;
+            state.gemsFound = 0;
+            state.gameOver = false;
+            state.revealed = new Array(25).fill(false);
+            
+            // Generate Grid (Backend Logic Simulation)
+            // 0 = gem, 1 = mine
+            let array = Array(25).fill(0);
+            for(let i=0; i<state.minesCount; i++) array[i] = 1;
+            // Shuffle
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            state.grid = array;
+
+            // UI Reset
+            el.overlay.classList.add('hidden');
+            const tiles = document.querySelectorAll('.tile');
+            tiles.forEach(t => {
+                t.className = 'tile';
+                t.querySelector('.tile-back').innerHTML = '';
+            });
+
+            updateUI();
+        }
+
+        function handleTileClick(index) {
+            if (!state.isPlaying || state.gameOver || state.revealed[index]) return;
+
+            const tile = document.querySelector(`.tile[data-index="${index}"]`);
+            state.revealed[index] = true;
+
+            // Reveal Logic
+            tile.classList.add('revealed');
+
+            if (state.grid[index] === 1) {
+                // HIT MINE
+                playSound('mine');
+                tile.classList.add('mine');
+                tile.querySelector('.tile-back').innerHTML = '<i class="fas fa-bomb mine-icon"></i>';
+                endGame(false);
+            } else {
+                // HIT GEM
+                playSound('gem');
+                tile.classList.add('gem');
+                tile.querySelector('.tile-back').innerHTML = '<i class="fas fa-gem diamond-icon"></i>';
+                state.gemsFound++;
+                updateUI();
+                
+                // Check if all gems found (Max Win)
+                if (state.gemsFound === (25 - state.minesCount)) {
+                    cashout();
+                }
+            }
+        }
+
+        function cashout() {
+            if (!state.isPlaying) return;
+            const mult = calculateMultiplier(state.gemsFound);
+            const winAmount = state.bet * mult;
+            
+            state.balance += winAmount;
+            state.isPlaying = false;
+            playSound('gem'); // reuse gem sound for win
+            endGame(true, winAmount);
+        }
+
+        function endGame(win, amount = 0) {
+            state.gameOver = true;
+            state.isPlaying = false;
+
+            // Reveal all mines
+            state.grid.forEach((val, idx) => {
+                if (val === 1) {
+                    const tile = document.querySelector(`.tile[data-index="${idx}"]`);
+                    tile.classList.add('revealed', 'mine');
+                    tile.querySelector('.tile-back').innerHTML = '<i class="fas fa-bomb mine-icon" style="opacity:0.5"></i>';
+                } else if (!state.revealed[idx]) {
+                    const tile = document.querySelector(`.tile[data-index="${idx}"]`);
+                    tile.classList.add('disabled'); // Dim unrevealed gems
+                    tile.style.opacity = '0.3';
+                }
+            });
+
+            // Update History
+            const pill = document.createElement('div');
+            pill.className = `history-pill px-3 py-1 ${win ? 'win' : 'loss'}`;
+            if (win) pill.innerText = `${(amount/state.bet).toFixed(2)}x`;
+            else pill.innerText = "0.00x";
+            el.history.prepend(pill);
+
+            // Show Overlay
+            setTimeout(() => {
+                el.overlay.classList.remove('hidden');
+                if (win) {
+                    el.overlayMsg.innerText = "YOU WON";
+                    el.overlayMsg.style.color = "var(--neon-green)";
+                    el.overlayValue.innerText = `$${amount.toFixed(2)}`;
+                    el.overlayValue.style.color = "#fff";
+                } else {
+                    el.overlayMsg.innerText = "BUSTED";
+                    el.overlayMsg.style.color = "var(--neon-pink)";
+                    el.overlayValue.innerText = "";
+                }
+                updateUI();
+            }, 500);
+        }
+
+        // --- INPUT HANDLERS ---
+        el.minesInput.addEventListener('input', (e) => {
+            if(!state.isPlaying) {
+                state.minesCount = parseInt(e.target.value);
+                updateUI();
+            }
+        });
+
+        function setBetHalf() { if(!state.isPlaying) el.betInput.value = Math.max(1, parseFloat(el.betInput.value) / 2).toFixed(2); }
+        function setBetDouble() { if(!state.isPlaying) el.betInput.value = (parseFloat(el.betInput.value) * 2).toFixed(2); }
+
+        // Start
+        initGrid();
+        updateUI();
+
+    </script>
+</body>
+</html>

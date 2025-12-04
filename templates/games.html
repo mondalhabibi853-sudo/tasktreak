@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casino Galaxy Hub</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body {
+            background: linear-gradient(to bottom, #020617, #0f172a);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            background: linear-gradient(to right, #fcd34d, #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+            text-align: center;
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .game-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            text-decoration: none;
+            color: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+        }
+
+        .game-thumbnail {
+            height: 180px;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+        }
+
+        .roulette-thumb {
+            background: linear-gradient(135deg, #35654d, #0f172a);
+            color: #d4af37;
+        }
+
+        .slots-thumb {
+            background: linear-gradient(135deg, #c026d3, #4a044e);
+            color: #f0abfc;
+        }
+
+        .card-content { padding: 20px; text-align: center; }
+        .card-content h3 { font-size: 1.4rem; margin-bottom: 5px; }
+        .card-content p { color: #94a3b8; font-size: 0.9rem; }
+
+        .back-btn {
+            position: absolute;
+            top: 20px; left: 20px;
+            color: #94a3b8;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: color 0.2s;
+        }
+        .back-btn:hover { color: white; }
+    </style>
+</head>
+<body>
+
+    <a href="/dashboard" class="back-btn"><i class="ph ph-arrow-left"></i> Back to Dashboard</a>
+
+    <h1>Galaxy Casino Hub</h1>
+
+    <div class="games-grid">
+        
+        <a href="/games/roulette" class="game-card">
+        <div class="game-thumbnail roulette-thumb">
+            <i class="ph ph-circle-notch"></i>
+        </div>
+        <div class="card-content">
+            <h3>Royale Roulette</h3>
+            <p>Spin the wheel of fortune.</p>
+            <div style="margin-top: 10px; font-size: 0.8rem; color: #f59e0b; font-weight: bold; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px;">
+                <i class="ph ph-coins"></i> Top-up Required (Min ₹5)
+            </div>
+        </div>
+    </a>
+
+    <a href="/games/mines" class="game-card">
+        <div class="game-thumbnail" style="background: linear-gradient(135deg, #050505, #111); color: #00f3ff;">
+            <i class="ph ph-bomb"></i>
+        </div>
+        <div class="card-content">
+            <h3 style="font-family: 'Orbitron', sans-serif;">CYBER MINES</h3>
+            <p>Navigate the grid.</p>
+            <div style="margin-top: 10px; font-size: 0.8rem; color: #f59e0b; font-weight: bold; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px;">
+                <i class="ph ph-coins"></i> Top-up Required (Min ₹5)
+            </div>
+        </div>
+    </a>
+
+    <a href="/games/tictactoe" class="game-card">
+        <div class="game-thumbnail" style="background: linear-gradient(135deg, #1e293b, #334155); color: #22d3ee;">
+            <i class="ph ph-x"></i><i class="ph ph-circle"></i>
+        </div>
+        <div class="card-content">
+            <h3>System Tic-Tac-Toe</h3>
+            <p>Challenge the AI.</p>
+            <div style="margin-top: 10px; font-size: 0.8rem; color: #34d399; font-weight: bold; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px;">
+                <i class="ph ph-check-circle"></i> Free to Play
+            </div>
+        </div>
+    </a>
+        <a href="#" class="game-card" style="opacity: 0.6;">
+            <div class="game-thumbnail slots-thumb">
+                <i class="ph ph-club"></i>
+            </div>
+            <div class="card-content">
+                <h3>Coming Soon</h3>
+                <p>The next galaxy game is currently under construction.</p>
+            </div>
+        </a>
+
+    </div>
+
+</body>
+</html>
